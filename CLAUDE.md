@@ -30,14 +30,15 @@ Before a PR, run all four commands from the repo root.
 ```bash
 yarn build
 yarn lint
-yarn test --force
+CI=1 yarn test --force
 yarn workspace @scorer/web typecheck
 ```
 
 `yarn test` runs Vitest in `packages/schema/test/` for event types and Vite
 resolution, Vitest in `packages/rules-netball/test/` for scoring, and Jest in
 `apps/mobile/__tests__/` for Metro and TypeScript workspace resolution.
-`--force` bypasses the Turbo cache. Keep tests outside `src` and `dist`.
+`CI=1` stops Vitest from watching for changes in a terminal. `--force`
+bypasses the Turbo cache. Keep tests outside `src` and `dist`.
 The web app has no test runner. Check its build and typecheck separately.
 
 ## Architecture
