@@ -24,13 +24,22 @@ yarn dev
 ```
 
 ### Testing & Quality
-```bash
-# Run linting across all workspaces
-yarn lint
 
-# Run tests (Note: No tests currently implemented)
-yarn test
+Before a PR, run all four commands from the repo root.
+
+```bash
+yarn build
+yarn lint
+CI=1 yarn test --force
+yarn workspace @scorer/web typecheck
 ```
+
+`yarn test` runs Vitest in `packages/schema/test/` for event types and Vite
+resolution, Vitest in `packages/rules-netball/test/` for scoring, and Jest in
+`apps/mobile/__tests__/` for Metro and TypeScript workspace resolution.
+`CI=1` stops Vitest from watching for changes in a terminal. `--force`
+bypasses the Turbo cache. Keep tests outside `src` and `dist`.
+The web app has no test runner. Check its build and typecheck separately.
 
 ## Architecture
 
@@ -88,7 +97,6 @@ The `validateGoalEvent` function in `rules-netball` ensures:
 - **No clock implementation**: `clockTimeSeconds` is hardcoded to 0
 - **No persistence**: Events are only stored in React state
 - **No sync**: Dual-scorer conflict resolution not implemented
-- **No tests**: Test frameworks configured but no tests written
 - **Node version**: Requires adjustment if Node < 20.18.0
 
 ## Common Issues & Solutions
@@ -128,7 +136,7 @@ signed-cookie session) and `/api/match/email` (archives match JSON to
 `SCORES_DIR`, best-effort SendGrid email to info@momentumnetball.co.uk).
 
 Production (hetzner): nginx `scorer.momentumnetball.co.uk` serves the static
-frontend from `/var/www/apps/deployments/production/scorer.bak` and proxies
+frontend from `apps/web/dist` in the checkout below and proxies
 `/api/` to `127.0.0.1:3005`, where `scorer-api.service` (systemd) runs this app
 from the git checkout at `/var/www/apps/deployments/production/scorer`.
 Env lives in `/etc/scorer-api.env` (ACCESS_CODE, SESSION_SECRET,
@@ -144,5 +152,5 @@ penalties). Both append to the match event log in apps/api (`/api/matches/*`),
 poll every 2.5s, and queue events in localStorage when offline. Reports render
 client-side and email via `/api/matches/:id/complete`.
 Dev: `yarn workspace @scorer/web dev` (port 5199, proxies /api to :3105).
-Deployed to scorer-dev.momentumnetball.co.uk (nginx root = this app's dist in
-the production/scorer checkout); prod domain still serves legacy/deployed-bundle.
+Both scorer-dev.momentumnetball.co.uk and scorer.momentumnetball.co.uk serve
+the same `apps/web/dist` directory. Rebuilding it affects both sites.
